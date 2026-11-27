@@ -84,6 +84,8 @@ func New(d Deps) *Server {
 	go SubscriptionAutoLoop()
 	go netcfg.ApplySavedGovernor()
 	go netcfg.ApplySavedIsolation()
+	go RestorePersistedFeatures()
+	go EnsureDNSLog()
 	go HealthLoop()
 	go MDNSLoop()
 	return s
@@ -111,6 +113,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/proxy/latency", s.latencyHandler)
 	mux.HandleFunc("/api/proxy/transparent", s.transparentHandler)
 	mux.HandleFunc("/api/wg-server", s.wgServerHandler)
+	mux.HandleFunc("/api/wg-server/peer", s.wgPeerHandler)
 	mux.HandleFunc("/api/alerts/test", s.alertTestHandler)
 	mux.HandleFunc("/portal", s.portalHandler)
 	mux.HandleFunc("/generate_204", s.captiveHandler)
@@ -120,6 +123,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/auth/me", s.me)
 	mux.HandleFunc("/api/status", s.statusHandler)
 	mux.HandleFunc("/api/monitor", s.monitorHandler)
+	mux.HandleFunc("/api/monitor/stream", s.monitorStream)
 	mux.HandleFunc("/api/uplink", s.uplinkHandler)
 	mux.HandleFunc("/api/backup", s.backupHandler)
 	mux.HandleFunc("/api/factory", s.factoryHandler)
@@ -131,6 +135,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/led-auto", s.ledAutoHandler)
 	mux.HandleFunc("/api/qr", s.qrHandler)
 	mux.HandleFunc("/api/doh", s.dohHandler)
+	mux.HandleFunc("/api/dns/log", s.dnsLogHandler)
 	mux.HandleFunc("/api/gadget", s.gadgetHandler)
 	mux.HandleFunc("/api/gadget/apply", s.gadgetApply)
 	mux.HandleFunc("/api/ducky/payloads", s.payloadsHandler)
@@ -439,6 +444,13 @@ func (s *Server) writeAllowed(r *http.Request) (*auth.Session, bool) {
 		return nil, false
 	}
 	return sess, true
+}
+
+func (s *Server) adminAllowed(r *http.Request) bool {
+	if scope := s.tokenScope(r); scope == "readonly" {
+		return false
+	}
+	return s.authed(r)
 }
 
 func (s *Server) readAllowed(r *http.Request) bool {

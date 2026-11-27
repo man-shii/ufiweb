@@ -23,6 +23,7 @@ type dohConfig struct {
 var (
 	dohMu     sync.Mutex
 	dohCancel chan struct{}
+	dohTCP    net.Listener
 )
 
 func loadDoH() dohConfig {
@@ -44,6 +45,24 @@ func StartDoHIfEnabled() {
 	}
 }
 
+func dohExchange(client *http.Client, upstream string, query []byte) ([]byte, error) {
+	req, err := http.NewRequest(http.MethodPost, upstream, bytes.NewReader(query))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/dns-message")
+	req.Header.Set("Accept", "application/dns-message")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, io.ErrUnexpectedEOF
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 65535))
+}
+
 func startDoHProxy(upstream string) {
 	dohMu.Lock()
 	defer dohMu.Unlock()
@@ -58,11 +77,16 @@ func startDoHProxy(upstream string) {
 	if err != nil {
 		return
 	}
+	// TCP fallback on the same loopback port (dnsmasq uses TCP for truncated answers).
+	dohTCP, _ = net.Listen("tcp", "127.0.0.1:5353")
 	stop := make(chan struct{})
 	dohCancel = stop
 	go func() {
 		<-stop
 		_ = conn.Close()
+		if dohTCP != nil {
+			_ = dohTCP.Close()
+		}
 	}()
 	client := &http.Client{Timeout: 10 * time.Second}
 	go func() {
@@ -74,28 +98,49 @@ func startDoHProxy(upstream string) {
 			}
 			query := append([]byte(nil), buf[:n]...)
 			go func() {
-				req, err := http.NewRequest(http.MethodPost, upstream, bytes.NewReader(query))
-				if err != nil {
-					return
+				body, err := dohExchange(client, upstream, query)
+				if err == nil {
+					_, _ = conn.WriteToUDP(body, from)
 				}
-				req.Header.Set("Content-Type", "application/dns-message")
-				req.Header.Set("Accept", "application/dns-message")
-				resp, err := client.Do(req)
-				if err != nil {
-					return
-				}
-				defer resp.Body.Close()
-				if resp.StatusCode != 200 {
-					return
-				}
-				body, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
-				if err != nil {
-					return
-				}
-				_, _ = conn.WriteToUDP(body, from)
 			}()
 		}
 	}()
+	if dohTCP != nil {
+		go func() {
+			for {
+				c, err := dohTCP.Accept()
+				if err != nil {
+					return
+				}
+				go func(c net.Conn) {
+					defer c.Close()
+					_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+					for {
+						var l [2]byte
+						if _, err := io.ReadFull(c, l[:]); err != nil {
+							return
+						}
+						n := int(l[0])<<8 | int(l[1])
+						q := make([]byte, n)
+						if _, err := io.ReadFull(c, q); err != nil {
+							return
+						}
+						body, err := dohExchange(client, upstream, q)
+						if err != nil {
+							return
+						}
+						if len(body) > 65535 {
+							return
+						}
+						out := []byte{byte(len(body) >> 8), byte(len(body))}
+						if _, err := c.Write(append(out, body...)); err != nil {
+							return
+						}
+					}
+				}(c)
+			}
+		}()
+	}
 }
 
 func stopDoHProxy() {
@@ -104,6 +149,10 @@ func stopDoHProxy() {
 	if dohCancel != nil {
 		close(dohCancel)
 		dohCancel = nil
+	}
+	if dohTCP != nil {
+		_ = dohTCP.Close()
+		dohTCP = nil
 	}
 }
 
@@ -119,7 +168,7 @@ func applyDoH(c dohConfig) {
 }
 
 func (s *Server) dohHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.authed(r) {
+	if !s.adminAllowed(r) {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

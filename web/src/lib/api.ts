@@ -291,6 +291,7 @@ export const wifi = {
       body: JSON.stringify({ ssid, password, uplink }),
     }),
   disconnect: () => api<{ ok: boolean }>("/api/wifi/disconnect", { method: "POST" }),
+  apInfo: () => api<{ ssid: string; password: string; addr: string }>("/api/wifi/ap"),
   ap: (action: "start" | "stop") =>
     api<{ ok: boolean }>("/api/wifi/ap", { method: "POST", body: JSON.stringify({ action }) }),
 };
@@ -420,6 +421,7 @@ export type DNSConfig = { enabled: boolean; url: string; updated: number; count:
 export const dns = {
   get: () => api<DNSConfig>("/api/dns"),
   save: (c: DNSConfig) => api<DNSConfig>("/api/dns", { method: "POST", body: JSON.stringify(c) }),
+  log: () => api<{ lines: string[]; path: string }>("/api/dns/log"),
 };
 
 export const ledAuto = {
@@ -516,12 +518,14 @@ export const frp = {
   save: (c: FRPConfig) => api<FRPConfig>("/api/frp", { method: "POST", body: JSON.stringify(c) }),
 };
 
+export type WGPeer = { name?: string; pubkey: string; ip: string };
 export type WGServerConfig = {
   enabled: boolean;
   listen_port: number;
   address: string;
-  peer_pubkey: string;
-  peer_ip: string;
+  peer_pubkey?: string;
+  peer_ip?: string;
+  peers?: WGPeer[];
   allow_internet: boolean;
 };
 export const wgServer = {
@@ -530,6 +534,15 @@ export const wgServer = {
     api<{ ok: boolean; config: WGServerConfig; server_pubkey: string }>("/api/wg-server", {
       method: "POST",
       body: JSON.stringify(c),
+    }),
+  peer: (name: string, endpoint: string) =>
+    api<{ ok: boolean; config: WGServerConfig; peer: WGPeer; server_pubkey: string; client_config: string }>(
+      "/api/wg-server/peer",
+      { method: "POST", body: JSON.stringify({ name, endpoint }) },
+    ),
+  removePeer: (pubkey: string) =>
+    api<{ ok: boolean; config: WGServerConfig }>(`/api/wg-server/peer?pubkey=${encodeURIComponent(pubkey)}`, {
+      method: "DELETE",
     }),
 };
 

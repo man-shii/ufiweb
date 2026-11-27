@@ -20,7 +20,7 @@ func (s *Server) proxyHandlers() (status, config http.HandlerFunc, reload http.H
 		writeJSON(w, http.StatusOK, pm.Status())
 	}
 	config = func(w http.ResponseWriter, r *http.Request) {
-		if !s.authed(r) {
+		if !s.adminAllowed(r) {
 			writeErr(w, http.StatusUnauthorized, "unauthorized")
 			return
 		}

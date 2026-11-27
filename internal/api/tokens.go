@@ -52,7 +52,7 @@ func (s *Server) tokenValid(r *http.Request) bool {
 }
 
 func (s *Server) tokensHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.authed(r) {
+	if !s.adminAllowed(r) {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

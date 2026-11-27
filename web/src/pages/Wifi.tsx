@@ -13,6 +13,7 @@ export default function Wifi() {
   const [uplink, setUplink] = createSignal(true);
   const [guard, setGuard] = createSignal<UplinkConfig>({ ap_fallback: true, timeout_sec: 90, health_check: true });
   const [isolated, setIsolated] = createSignal(false);
+  const [apInfo, setApInfo] = createSignal<{ ssid: string; password: string; addr: string } | null>(null);
 
   const load = async () => {
     const r = await wifi.status();
@@ -23,6 +24,11 @@ export default function Wifi() {
       setGuard(await uplinkApi.get());
     } catch {
       /* ignore */
+    }
+    try {
+      setApInfo(await wifi.apInfo());
+    } catch {
+      /* AP info requires admin */
     }
   };
   onMount(load);
@@ -124,6 +130,20 @@ export default function Wifi() {
             停止
           </Btn>
         </div>
+        <Show when={apInfo()}>
+          <div class="mt-3 flex items-start gap-3">
+            <img
+              alt="WiFi QR"
+              class="h-24 w-24 rounded-lg bg-white p-1"
+              src={`/api/qr?text=${encodeURIComponent(`WIFI:T:WPA;S:${apInfo()!.ssid};P:${apInfo()!.password};;`)}`}
+            />
+            <div class="min-w-0 text-[10px] text-zinc-500">
+              <p>SSID <span class="font-mono text-zinc-300">{apInfo()!.ssid}</span></p>
+              <p class="mt-1">密码 <span class="font-mono text-zinc-300">{apInfo()!.password}</span></p>
+              <p class="mt-1 text-zinc-600">手机扫码直连</p>
+            </div>
+          </div>
+        </Show>
         <p class="mt-3 text-[11px] text-zinc-600">无 Wi-Fi 配置时开机自动启动</p>
       </Card>
 

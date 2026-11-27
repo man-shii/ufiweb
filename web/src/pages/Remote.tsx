@@ -1,4 +1,4 @@
-import { Show, createSignal, onMount } from "solid-js";
+import { For, Show, createSignal, onMount } from "solid-js";
 import { Card, Btn, Input, Label, Note } from "../components/ui";
 import { remote, system, frp, wgServer, type RemoteConfig, type FRPConfig, type WGServerConfig } from "../lib/api";
 
@@ -26,9 +26,12 @@ export default function RemotePage() {
     local_port: 8080,
   });
   const [wgCfg, setWgCfg] = createSignal<WGServerConfig>({
-    enabled: false, listen_port: 51820, address: "10.66.66.1/24", peer_pubkey: "", peer_ip: "10.66.66.2/32", allow_internet: false,
+    enabled: false, listen_port: 51820, address: "10.66.66.1/24", peers: [], allow_internet: false,
   });
   const [wgServerPub, setWgServerPub] = createSignal("");
+  const [wgName, setWgName] = createSignal("");
+  const [wgEndpoint, setWgEndpoint] = createSignal("192.168.68.1");
+  const [wgClientCfg, setWgClientCfg] = createSignal("");
 
   const load = async () => {
     try {
@@ -236,14 +239,6 @@ export default function RemotePage() {
             <Label>服务端地址</Label>
             <Input value={wgCfg().address} onInput={(v) => setWgCfg({ ...wgCfg(), address: v })} />
           </div>
-          <div class="col-span-2">
-            <Label>客户端公钥</Label>
-            <Input value={wgCfg().peer_pubkey} onInput={(v) => setWgCfg({ ...wgCfg(), peer_pubkey: v })} placeholder="客户端 wg pubkey" />
-          </div>
-          <div>
-            <Label>客户端 IP</Label>
-            <Input value={wgCfg().peer_ip} onInput={(v) => setWgCfg({ ...wgCfg(), peer_ip: v })} />
-          </div>
           <label class="col-span-2 flex items-center gap-2 text-[11px] text-zinc-400">
             <input type="checkbox" checked={wgCfg().enabled} onChange={(e) => setWgCfg({ ...wgCfg(), enabled: e.currentTarget.checked })} />
             启用 wg0
@@ -268,6 +263,75 @@ export default function RemotePage() {
           >
             保存
           </Btn>
+        </div>
+
+        <div class="mt-4 border-t border-white/5 pt-3">
+          <p class="text-[10px] text-zinc-500">客户端（{wgCfg().peers?.length || 0}）</p>
+          <Show when={wgCfg().peers?.length} fallback={<p class="mt-1 text-[10px] text-zinc-600">暂无客户端</p>}>
+            <div class="mt-1 space-y-1">
+              <For each={wgCfg().peers}>
+                {(p) => (
+                  <div class="flex items-center justify-between rounded-lg bg-white/[0.03] px-2 py-1 text-[10px]">
+                    <span class="truncate text-zinc-300">{p.name || "client"} · {p.ip}</span>
+                    <button
+                      class="ml-2 text-rose-300 hover:text-rose-200"
+                      onClick={async () => {
+                        try {
+                          const r = await wgServer.removePeer(p.pubkey);
+                          setWgCfg(r.config);
+                          setMsg("客户端已删除");
+                        } catch (e) {
+                          setMsg((e as Error).message);
+                        }
+                      }}
+                    >
+                      删除
+                    </button>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <div>
+              <Label>客户端名称</Label>
+              <Input value={wgName()} onInput={setWgName} placeholder="phone" />
+            </div>
+            <div>
+              <Label>公网 Endpoint</Label>
+              <Input value={wgEndpoint()} onInput={setWgEndpoint} placeholder="vpn.example.com" />
+            </div>
+          </div>
+          <div class="mt-2 flex justify-end">
+            <Btn
+              onClick={async () => {
+                try {
+                  const r = await wgServer.peer(wgName(), wgEndpoint());
+                  setWgCfg(r.config);
+                  setWgClientCfg(r.client_config);
+                  setMsg("客户端已生成，配置仅显示一次");
+                } catch (e) {
+                  setMsg((e as Error).message);
+                }
+              }}
+            >
+              生成客户端配置
+            </Btn>
+          </div>
+          <Show when={wgClientCfg()}>
+            <div class="mt-2 flex items-start gap-3">
+              <img
+                alt="WireGuard QR"
+                class="h-28 w-28 rounded-lg bg-white p-1"
+                src={`/api/qr?text=${encodeURIComponent(wgClientCfg())}`}
+              />
+              <textarea
+                readOnly
+                value={wgClientCfg()}
+                class="h-28 flex-1 rounded-lg border border-white/10 bg-black/20 p-2 font-mono text-[9px] text-zinc-400"
+              />
+            </div>
+          </Show>
         </div>
       </Card>
     </div>

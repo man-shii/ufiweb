@@ -33,19 +33,20 @@ UFIWeb 是给 **UFI003 / MSM8916 4G 上网棒 + OpenStick(Debian 11)** 做的开
 | USB Gadget | P0–P6 组合预设（ADB+RNDIS、U 盘、键鼠、开发、作战、注入、纯盘）；P0 开机默认；切换写预设后重启生效 |
 | U 盘模拟 | 1GB 镜像可调（64–2048MB），重建/删除，Windows/Linux 免驱 |
 | 键鼠模拟 | DuckyScript 3.0 编辑器、语法校验、运行/停止、运行历史、失败重试、5 段 cron 自动运行 |
-| Wi‑Fi | 扫描/连接上行、热点启停、上行掉线自动回退、ICMP 健康检查、AP 客户端隔离 |
+| Wi‑Fi | 扫描/连接上行、热点启停、随机热点密码/二维码、上行掉线自动回退、ICMP 健康检查、AP 客户端隔离 |
 | 4G | ModemManager 状态、APN、短信/USSD（插卡后）、流量套餐、到量断网 |
 | 代理 | 内置 mihomo（Clash.Meta）运行时：概览、节点、规则、连接、日志、订阅导入/自动刷新、TUN、透明代理（redir）、WireGuard 出站 |
-| WireGuard 服务端 | `wg0`、监听端口、客户端公钥、`allowed-ips`、可选 NAT |
+| WireGuard 服务端 | `wg0`、多 peer、监听端口、`allowed-ips`、可选 NAT、一键生成客户端配置/二维码 |
+| WireGuard 客户端配置 | 服务端生成 keypair + `[Interface]/[Peer]` 配置，支持二维码导入 |
 | 路由 | 策略路由/规则编辑、转发与 DNS 配置 |
 | 远程 | 反向 SSH、FRP 客户端、WireGuard、服务端公钥、密钥重置 |
 | 终端 | WebSocket Shell、内核日志、串口、SSH 会话 |
-| 运维工具 | Ping、Traceroute、测速、DNS 过滤/DoH、诊断包、流量历史（7 天） |
-| 安全 | PBKDF2 密码、TOTP + 恢复码、防重放、会话空闲超时、审计日志、API Token（scope/过期）、TLS 证书上传、HSTS、管理面来源限制 |
+| 运维工具 | Ping、Traceroute、测速、DNS 过滤/DoH（UDP+TCP）、DNS 查询日志、SSE 实时监控、诊断包、流量历史（7 天） |
+| 安全 | PBKDF2 密码、TOTP + 恢复码/二维码/恢复码 TXT、防重放、会话空闲超时、审计日志、API Token（scope/过期，readonly 限制敏感接口）、TLS 证书上传、HSTS、管理面来源限制 |
 | 数据 | 每客户端上下行、QoS 限速、每客户端配额、黑名单、4G 配额 |
 | 备份/升级 | 普通/加密备份（AES-256-GCM，可含 WiFi 配置）、恢复、恢复出厂、OTA（SHA256/Ed25519 + 自动回滚） |
 | 告警 | Webhook、Telegram、SMTP 邮件、测试发送 |
-| 系统 | 自动 LED、CPU governor、深度健康检查与自愈、mDNS、PWA、本地域名 |
+| 系统 | 自动 LED、CPU governor、深度健康检查与自愈、mDNS、PWA、本地域名、IPv6 管理监听、完整中英 UI 切换 |
 
 ### 界面截图
 
@@ -340,19 +341,20 @@ Typical use:
 | USB gadget | P0–P6 presets (ADB+RNDIS, mass storage, HID, dev, ops, injector, disk-only); P0 default; preset applied on reboot |
 | USB storage | 64–2048 MB image, rebuild/delete, driver-free on Windows/Linux |
 | HID / Ducky | DuckyScript 3.0 editor, validation, run/stop, history, retries, 5-field cron |
-| Wi‑Fi | scan/connect uplink, AP start/stop, watchdog fallback, ICMP health check, AP client isolation |
+| Wi‑Fi | scan/connect uplink, AP start/stop, random AP password + QR, watchdog fallback, ICMP health check, AP client isolation |
 | 4G | ModemManager status, APN, SMS/USSD (with SIM), data plan, quota cutoff |
 | Proxy | Embedded mihomo: overview, proxies, rules, connections, logs, subscription import/auto-refresh, TUN, redir transparent proxy, WireGuard outbound |
-| WireGuard server | `wg0`, listen port, peer public key, `allowed-ips`, optional NAT |
+| WireGuard server | `wg0`, multiple peers, listen port, `allowed-ips`, optional NAT, one-click client config/QR |
+| WireGuard client config | server-generated keypair + `[Interface]/[Peer]` config with QR import |
 | Routing | policy routing/rules, forwarding and DNS settings |
 | Remote | reverse SSH, FRP client, WireGuard, key rotation |
 | Terminal | WebSocket shell, kernel log, serial, SSH |
-| Ops tools | ping, traceroute, speedtest, DNS filtering/DoH, diagnostics bundle, 7-day traffic history |
-| Security | PBKDF2, TOTP + recovery codes + replay protection, idle session timeout, audit log, scoped/expiring API tokens, TLS upload, HSTS, management source restrictions |
+| Ops tools | ping, traceroute, speedtest, DNS filtering/DoH (UDP+TCP), DNS query log, live SSE monitor, diagnostics bundle, 7-day traffic history |
+| Security | PBKDF2, TOTP + recovery codes/QR/TXT download + replay protection, idle session timeout, audit log, scoped/expiring API tokens (readonly blocked from sensitive endpoints), TLS upload, HSTS, management source restrictions |
 | Data | per-client up/down, QoS rate cap, per-client quota, blocklist, 4G quota |
 | Backup/update | plain/encrypted backup (AES-256-GCM, optionally includes Wi‑Fi), restore, factory reset, OTA (SHA256/Ed25519 + auto rollback) |
 | Alerts | Webhook, Telegram, SMTP email, test send |
-| System | auto LED, CPU governor, deep health checks/self-heal, mDNS, PWA, local hostnames |
+| System | auto LED, CPU governor, deep health checks/self-heal, mDNS, PWA, local hostnames, IPv6 management listener, full EN/ZH UI switch |
 
 ### Screenshots
 

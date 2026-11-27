@@ -26,7 +26,9 @@ default_ssid() {
 
 get_pass() {
     if [ ! -s "$ETC/ap.pass" ]; then
-        printf 'ufiweb1234\n' > "$ETC/ap.pass"
+        # 首次生成随机 12 位密码；UI 通过 /api/wifi/ap 读取并展示二维码
+        pass=$(tr -dc 'A-Za-z2-9' < /dev/urandom | head -c 12)
+        printf '%s\n' "$pass" > "$ETC/ap.pass"
         chmod 600 "$ETC/ap.pass"
     fi
     head -n1 "$ETC/ap.pass"

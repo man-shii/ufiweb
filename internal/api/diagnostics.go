@@ -15,7 +15,7 @@ import (
 )
 
 func (s *Server) diagnosticsHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.authed(r) {
+	if !s.adminAllowed(r) {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

@@ -4,7 +4,19 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [solid(), tailwindcss()],
-  build: { target: "es2020", sourcemap: false },
+  build: {
+    target: "es2020",
+    sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("@codemirror") || id.includes("codemirror")) return "codemirror";
+          if (id.includes("@xterm") || id.includes("xterm")) return "xterm";
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     host: true,
     port: 5173,

@@ -2,8 +2,10 @@ package api
 
 import (
 	"bufio"
+	"fmt"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"sort"
@@ -146,6 +148,35 @@ func (s *Server) monitorHandler(w http.ResponseWriter, r *http.Request) {
 		"quota":       cachedQuota(),
 		"time":        now.Unix(),
 	})
+}
+
+func (s *Server) monitorStream(w http.ResponseWriter, r *http.Request) {
+	if !s.authed(r) {
+		writeErr(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		writeErr(w, http.StatusInternalServerError, "stream unsupported")
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	ticker := time.NewTicker(3 * time.Second)
+	defer ticker.Stop()
+	for {
+		rr := httptest.NewRecorder()
+		s.monitorHandler(rr, r)
+		fmt.Fprintf(w, "data: %s\n\n", strings.TrimSpace(rr.Body.String()))
+		fl.Flush()
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }
 
 func readDevStats(name string) (uint64, uint64, bool) {

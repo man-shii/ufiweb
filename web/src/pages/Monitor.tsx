@@ -22,8 +22,26 @@ export default function MonitorPage() {
   };
   onMount(() => {
     load();
-    const t = setInterval(load, 3000);
-    onCleanup(() => clearInterval(t));
+    let es: EventSource | undefined;
+    try {
+      es = new EventSource("/api/monitor/stream");
+      es.onmessage = (ev) => {
+        try {
+          setM(JSON.parse(ev.data));
+        } catch {
+          /* ignore */
+        }
+      };
+    } catch {
+      /* fall back to polling */
+    }
+    const t = setInterval(() => {
+      if (!es || es.readyState === EventSource.CLOSED) load();
+    }, 3000);
+    onCleanup(() => {
+      clearInterval(t);
+      es?.close();
+    });
   });
 
   const up = () => m()?.uplink?.iface || "未连接";

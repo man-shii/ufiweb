@@ -1,4 +1,5 @@
 import { For, Match, Show, Suspense, Switch, createEffect, createSignal, lazy, onCleanup, onMount } from "solid-js";
+import { applyLang, installI18n } from "./lib/i18n";
 import {
   Activity,
   ChevronRight,
@@ -246,10 +247,18 @@ function Shell(props: { status: Status | null; onLogout: () => void }) {
   };
   const title = () => navLabel(tab());
   createEffect(() => {
+    tab();
+    lang();
+    setTimeout(() => applyLang(lang() as "zh" | "en"), 0);
+  });
+  createEffect(() => {
     document.documentElement.classList.toggle("light", theme() === "light");
     localStorage.setItem("ufi-theme", theme());
   });
-  createEffect(() => localStorage.setItem("ufi-lang", lang()));
+  createEffect(() => {
+    localStorage.setItem("ufi-lang", lang());
+    installI18n(lang() as "zh" | "en");
+  });
   const online = () => !!props.status;
 
   return (

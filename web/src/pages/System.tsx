@@ -16,6 +16,7 @@ export default function System() {
   const [binHash, setBinHash] = createSignal("");
   const [totpInfo, setTotpInfo] = createSignal<{ enabled: boolean; secret: string; uri: string } | null>(null);
   const [totpCode, setTotpCode] = createSignal("");
+  const [showTotp, setShowTotp] = createSignal(false);
   const [ledOn, setLedOn] = createSignal(false);
   const [dohCfg, setDohCfg] = createSignal<DoHConfig>({ enabled: false, url: "https://cloudflare-dns.com/dns-query" });
   const [recovery, setRecovery] = createSignal<string[]>([]);
@@ -40,6 +41,7 @@ export default function System() {
     updated: 0,
     count: 0,
   });
+  const [dnsLines, setDnsLines] = createSignal<string[]>([]);
 
   const load = async () => {
     try {
@@ -49,6 +51,11 @@ export default function System() {
       setLines(logs.lines || []);
       setDnsCfg(await dns.get());
       setDohCfg(await doh.get());
+      try {
+        setDnsLines((await dns.log()).lines || []);
+      } catch {
+        /* log optional */
+      }
       setSess((await sessions.list()).items);
       setEvents((await audit()).items);
       setTokenList((await tokens.list()).items);
@@ -181,11 +188,24 @@ export default function System() {
       </Card>
 
       <Card title="二次验证（TOTP）" right={<span class="text-[10px] text-zinc-600">{totpInfo()?.enabled ? "已启用" : "未启用"}</span>}>
-        <Show when={totpInfo()}>
-          <p class="text-[10px] text-zinc-600">密钥</p>
-          <input readOnly value={totpInfo()!.secret} class="mt-1 h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2 font-mono text-[10px] text-zinc-400" />
-          <p class="mt-2 text-[10px] text-zinc-600">otpauth URI</p>
-          <input readOnly value={totpInfo()!.uri} class="mt-1 h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2 font-mono text-[9px] text-zinc-500" />
+        <div class="flex items-center gap-2">
+          <Btn onClick={() => setShowTotp((v) => !v)}>{showTotp() ? "隐藏密钥" : "显示密钥 / 二维码"}</Btn>
+          <span class="text-[10px] text-zinc-600">密钥默认隐藏</span>
+        </div>
+        <Show when={totpInfo() && showTotp()}>
+          <div class="mt-2 flex items-start gap-3">
+            <img
+              alt="TOTP QR"
+              class="h-28 w-28 rounded-lg bg-white p-1"
+              src={`/api/qr?text=${encodeURIComponent(totpInfo()!.uri)}`}
+            />
+            <div class="min-w-0 flex-1">
+              <p class="text-[10px] text-zinc-600">密钥</p>
+              <input readOnly value={totpInfo()!.secret} class="mt-1 h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2 font-mono text-[10px] text-zinc-400" />
+              <p class="mt-2 text-[10px] text-zinc-600">otpauth URI</p>
+              <input readOnly value={totpInfo()!.uri} class="mt-1 h-8 w-full rounded-lg border border-white/10 bg-black/20 px-2 font-mono text-[9px] text-zinc-500" />
+            </div>
+          </div>
         </Show>
         <div class="mt-3 flex items-center gap-2">
           <Input value={totpCode()} onInput={setTotpCode} placeholder="6 位动态码" class="!h-8 !w-28" />
@@ -237,6 +257,13 @@ export default function System() {
             <div class="mt-1 grid grid-cols-2 gap-1 font-mono text-[10px] text-zinc-300">
               <For each={recovery()}>{(c) => <span>{c}</span>}</For>
             </div>
+            <a
+              class="mt-2 inline-block text-[10px] text-emerald-300 hover:underline"
+              download="ufiweb-recovery-codes.txt"
+              href={"data:text/plain;charset=utf-8," + encodeURIComponent("UFIWeb TOTP recovery codes\n\n" + recovery().join("\n") + "\n")}
+            >
+              下载恢复码 TXT
+            </a>
           </div>
         </Show>
       </Card>
@@ -454,6 +481,28 @@ export default function System() {
             </Btn>
           </div>
         </div>
+      </Card>
+
+      <Card
+        title="DNS 查询日志"
+        right={
+          <Btn
+            onClick={async () => {
+              try {
+                setDnsLines((await dns.log()).lines || []);
+              } catch (e) {
+                setMsg((e as Error).message);
+              }
+            }}
+          >
+            刷新
+          </Btn>
+        }
+      >
+        <pre class="h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-black/20 p-2 font-mono text-[9px] leading-relaxed text-zinc-500">
+          {dnsLines().slice(-80).join("\n") || "暂无查询日志"}
+        </pre>
+        <p class="mt-1 text-[9px] text-zinc-600">dnsmasq log-queries，最多显示最近 80 条</p>
       </Card>
 
       <Card title="备份与恢复">

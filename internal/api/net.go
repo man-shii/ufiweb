@@ -1,7 +1,10 @@
 package api
 
 import (
+	"crypto/rand"
 	"net/http"
+	"os"
+	"strings"
 
 	"ufiweb/internal/netcfg"
 )
@@ -82,7 +85,50 @@ func (s *Server) wifiDisconnect(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
+func apCredentials() (string, string) {
+	const etc = "/etc/ufiweb"
+	ssid := ""
+	if b, err := os.ReadFile(etc + "/ap.ssid"); err == nil {
+		ssid = strings.TrimSpace(string(b))
+	}
+	if ssid == "" {
+		ssid = "UFIWeb-0000"
+		if b, err := os.ReadFile("/sys/class/net/wlan0/address"); err == nil {
+			mac := strings.ReplaceAll(strings.TrimSpace(string(b)), ":", "")
+			if len(mac) >= 4 {
+				ssid = "UFIWeb-" + strings.ToUpper(mac[len(mac)-4:])
+			}
+		}
+	}
+	pass := ""
+	if b, err := os.ReadFile(etc + "/ap.pass"); err == nil {
+		pass = strings.TrimSpace(string(b))
+	}
+	if pass == "" {
+		const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+		buf := make([]byte, 12)
+		if _, err := rand.Read(buf); err == nil {
+			for i := range buf {
+				buf[i] = alphabet[int(buf[i])%len(alphabet)]
+			}
+			pass = string(buf)
+			_ = os.MkdirAll(etc, 0o755)
+			_ = os.WriteFile(etc+"/ap.pass", []byte(pass+"\n"), 0o600)
+		}
+	}
+	return ssid, pass
+}
+
 func (s *Server) wifiAP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		if !s.adminAllowed(r) {
+			writeErr(w, http.StatusUnauthorized, "unauthorized")
+			return
+		}
+		ssid, pass := apCredentials()
+		writeJSON(w, http.StatusOK, map[string]any{"ssid": ssid, "password": pass, "addr": "192.168.4.1"})
+		return
+	}
 	if r.Method != http.MethodPost {
 		writeErr(w, http.StatusMethodNotAllowed, "method")
 		return

@@ -34,7 +34,7 @@ func certInfo() map[string]any {
 }
 
 func (s *Server) tlsHandler(w http.ResponseWriter, r *http.Request) {
-	if !s.authed(r) {
+	if !s.adminAllowed(r) {
 		writeErr(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}

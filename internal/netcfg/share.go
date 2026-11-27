@@ -36,6 +36,11 @@ func ensureTop(args ...string) {
 
 // lockWeb 只允许 USB/AP/本机访问管理面，避免上行网络直接暴露 8080。
 func lockWeb(port string) {
+	// Local loopback (including requests to the AP address from the device itself).
+	lo := []string{"-i", "lo", "-p", "tcp", "--dport", port, "-j", "ACCEPT"}
+	if exec.Command("iptables", append([]string{"-C", "INPUT"}, lo...)...).Run() != nil {
+		_ = exec.Command("iptables", append([]string{"-I", "INPUT", "1"}, lo...)...).Run()
+	}
 	for _, src := range []string{"127.0.0.1", "192.168.4.0/24", "192.168.68.0/24"} {
 		args := []string{"-p", "tcp", "--dport", port, "-s", src, "-j", "ACCEPT"}
 		chk := append([]string{"-C", "INPUT"}, args...)

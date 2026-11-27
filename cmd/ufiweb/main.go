@@ -192,6 +192,16 @@ func serve(args []string) {
 			log.Fatalf("serve: %v", err)
 		}
 	}()
+	// IPv6 management listener (dual-stack deployments). The IPv4 listener stays explicit.
+	if _, port, err := net.SplitHostPort(cfg.Listen); err == nil {
+		if ln6, err := net.Listen("tcp6", "[::]:"+port); err == nil {
+			go func() {
+				if err := srv.Serve(ln6); err != nil && !errors.Is(err, http.ErrServerClosed) {
+					log.Printf("serve6: %v", err)
+				}
+			}()
+		}
+	}
 	if cert, key, err := ensureTLS(); err == nil {
 		if pair, err := tls.LoadX509KeyPair(cert, key); err == nil {
 			tlsLn, err := tls.Listen("tcp4", "0.0.0.0:8443", &tls.Config{
@@ -206,6 +216,16 @@ func serve(args []string) {
 						log.Printf("https: %v", err)
 					}
 				}()
+				if tls6, err := tls.Listen("tcp6", "[::]:8443", &tls.Config{
+					Certificates: []tls.Certificate{pair},
+					MinVersion:   tls.VersionTLS12,
+				}); err == nil {
+					go func() {
+						if err := tlsSrv.Serve(tls6); err != nil && !errors.Is(err, http.ErrServerClosed) {
+							log.Printf("https6: %v", err)
+						}
+					}()
+				}
 			}
 		}
 	} else {
