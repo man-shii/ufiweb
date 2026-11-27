@@ -1,0 +1,14 @@
+[Unit]
+Description=UFIWeb fallback Wi-Fi AP (192.168.4.1)
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/ufiweb/ap-ctl.sh start
+ExecStop=/usr/local/lib/ufiweb/ap-ctl.sh stop
+TimeoutStartSec=30
+
+# 注意：不要 enable 本服务；由 ufiweb-netboot.service 在“无 STA/连接失败”时按需启动。
+# 手动开关：systemctl start|stop ufiweb-ap.service

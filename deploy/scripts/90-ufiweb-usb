@@ -1,0 +1,5 @@
+#!/bin/bash
+# usb0 就绪后重启 dnsmasq，确保 Windows DHCP 冷启动能拿到地址
+if [ "$1" = "usb0" ] && [ "$2" = "up" ]; then
+  /usr/bin/systemctl restart dnsmasq
+fi

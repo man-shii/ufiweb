@@ -1,0 +1,6 @@
+[Unit]
+Description=UFIWeb OTA rollback guard
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/ufiweb/ota-guard.sh

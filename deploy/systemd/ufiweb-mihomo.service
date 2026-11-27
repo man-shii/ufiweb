@@ -1,0 +1,16 @@
+[Unit]
+Description=UFIWeb mihomo proxy
+After=network-online.target ufiweb.service
+Wants=network-online.target
+ConditionPathExists=/etc/ufiweb/mihomo/config.yaml
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/ufiweb/bin/mihomo -d /etc/ufiweb/mihomo -f /etc/ufiweb/mihomo/config.yaml
+Restart=always
+RestartSec=3
+MemoryMax=96M
+LimitNOFILE=8192
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,29 @@
+[Unit]
+Description=UFIWeb control daemon
+Documentation=file:/usr/local/share/doc/ufiweb/DESIGN.md
+After=ufiweb-gadget.service NetworkManager.service ufiweb-netboot.service
+Wants=ufiweb-gadget.service ufiweb-netboot.service
+ConditionPathExists=/usr/local/bin/ufiweb
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ufiweb serve --config /etc/ufiweb/config.json
+Restart=always
+RestartSec=3
+# 382MB 设备：给主程序设上限，防止异常泄漏拖垮系统
+MemoryMax=128M
+LimitNOFILE=4096
+RuntimeDirectory=ufiweb
+RuntimeDirectoryMode=0750
+StateDirectory=ufiweb
+ConfigurationDirectory=ufiweb
+ConfigurationDirectoryMode=0755
+# 需要写 /sys/kernel/config、/dev/hidg0、D-Bus；不启用 ProtectSystem
+NoNewPrivileges=yes
+ReadWritePaths=/var/lib/ufiweb /run/ufiweb /sys/kernel/config /etc/ufiweb
+# 日志进 journal：journalctl -u ufiweb -f
+
+[Install]
+WantedBy=multi-user.target

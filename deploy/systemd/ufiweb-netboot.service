@@ -1,0 +1,14 @@
+[Unit]
+Description=UFIWeb network bootstrap (STA or fallback AP)
+After=NetworkManager.service
+Wants=NetworkManager.service
+Before=ufiweb.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/lib/ufiweb/net-bootstrap.sh
+TimeoutStartSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+web/node_modules/
+web/dist/
+.npm-cache/
+dist/
+.build-tmp/
+.tmp/
+tools/
+*.log
+*.key
+*.pem
+.uitest/

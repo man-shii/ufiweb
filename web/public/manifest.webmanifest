@@ -1,0 +1,18 @@
+{
+  "name": "UFIWeb 控制台",
+  "short_name": "UFIWeb",
+  "description": "UFI003 USB 网卡/热点/代理/键鼠控制台",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

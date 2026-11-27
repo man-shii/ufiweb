@@ -1,0 +1,15 @@
+[Unit]
+Description=UFIWeb FRP client
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/ufiweb/frpc.toml
+
+[Service]
+Type=simple
+ExecStart=/usr/local/lib/ufiweb/bin/frpc -c /etc/ufiweb/frpc.toml
+Restart=always
+RestartSec=10
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

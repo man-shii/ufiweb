@@ -1,0 +1,15 @@
+[Unit]
+Description=UFIWeb reverse SSH remote access
+After=network-online.target ufiweb.service
+Wants=network-online.target
+ConditionPathExists=/etc/ufiweb/remote.json
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/ufiweb remote run
+Restart=always
+RestartSec=10
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

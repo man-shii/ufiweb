@@ -1,0 +1,7 @@
+[Unit]
+Description=UFIWeb gadget rollback check (one-shot)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/ufiweb/failsafe-check.sh
+Nice=5

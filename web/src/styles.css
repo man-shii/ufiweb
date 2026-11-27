@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: #09090b;
+  color: #f4f4f5;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 数字等宽，状态更整齐 */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* 细滚动条 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+
+html.light {
+  color-scheme: light;
+}
+html.light body {
+  background: #f4f4f5;
+  color: #18181b;
+}
+html.light .bg-\[\#09090b\],
+html.light .bg-\[\#0b0d10\] {
+  background: #ffffff !important;
+}
+html.light header {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+html.light aside {
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+html.light [class*="bg-white/"] {
+  background: rgba(0, 0, 0, 0.04) !important;
+}
+html.light [class*="bg-black/"] {
+  background: rgba(0, 0, 0, 0.03) !important;
+}
+html.light [class*="border-white/"] {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.light [class*="text-white"],
+html.light [class*="text-zinc-1"],
+html.light [class*="text-zinc-2"],
+html.light [class*="text-zinc-3"] {
+  color: #18181b !important;
+}
+html.light [class*="text-zinc-4"],
+html.light [class*="text-zinc-5"],
+html.light [class*="text-zinc-6"],
+html.light [class*="text-zinc-7"] {
+  color: #52525b !important;
+}
+html.light input,
+html.light textarea,
+html.light select {
+  background: #ffffff !important;
+  color: #18181b !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=UFIWeb USB gadget boot preset (first bind after boot)
+DefaultDependencies=no
+After=sys-kernel-config.mount
+Before=network-pre.target mobian-usb-gadget.service
+Wants=network-pre.target
+ConditionPathExists=/sys/kernel/config
+ConditionPathExists=/etc/ufiweb/gadget.preset
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/ufiweb gadget boot
+TimeoutStartSec=30
+
+[Install]
+WantedBy=sysinit.target
