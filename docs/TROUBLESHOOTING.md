@@ -25,7 +25,7 @@ adb forward tcp:8080 tcp:8080
 curl http://127.0.0.1:8080/api/health
 ```
 
-- 无 WiFi 时设备会自动开热点：SSID `UFIWeb-<MAC后4位>`，密码默认 `ufiweb1234`（`/etc/ufiweb/ap.pass`），地址 `http://192.168.4.1:8080`。
+- 无 WiFi 时设备会自动开热点：SSID `UFIWeb-<MAC后4位>`，密码首次随机生成（`/etc/ufiweb/ap.pass`，Wi-Fi 页可看二维码），地址 `http://192.168.4.1:8080`。
 - AP 走 NetworkManager 回退（本机无 hostapd）：`nmcli con show ufiweb-ap`。
 
 ## 常用诊断

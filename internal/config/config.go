@@ -46,7 +46,7 @@ func Default() *Config {
 		Listen:        "0.0.0.0:8080",
 		SessionSecret: randHex(32),
 		APSSID:        "",
-		APPass:        "ufiweb1234",
+		APPass:        "",
 		APChannel:     6,
 	}
 }

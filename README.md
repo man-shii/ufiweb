@@ -297,7 +297,7 @@ docs/               设计、验证、排障文档
 
 - 4G 短信/USSD 需插入 SIM 卡后实测；本项目开发机无 SIM。
 - PWA 的 Service Worker 在自签 HTTPS 下会被浏览器拒绝；请上传受信任证书，或用 `adb forward` 访问 `127.0.0.1:8080`。
-- Captive Portal 302 已验证，但未用手机实连 AP 做最终弹窗验证。
+- Captive Portal 已在 AP 地址 `192.168.4.1` 验证 302 与 DHCP 114；手机实连仍建议现场复测。
 - USB 组合切换会重启设备（约 40 秒），这是 `ci_hdrc` 的限制。
 - 部分高级功能依赖设备内核模块/工具：`tun.ko`、`wireguard.ko`、`wireguard-tools`、`traceroute`、`iproute2`。
 
@@ -308,7 +308,7 @@ docs/               设计、验证、排障文档
 - [docs/PROXY.md](docs/PROXY.md) — mihomo 代理
 - [docs/WIRELESS-REMOTE.md](docs/WIRELESS-REMOTE.md) — 无线与远程
 - [docs/DUCKYSCRIPT-3.0.md](docs/DUCKYSCRIPT-3.0.md) — DuckyScript 3.0
-- [docs/ADVANCED.md](docs/ADVANCED.md) — 高级功能与验证
+- [docs/TERMINAL.md](docs/TERMINAL.md) — 终端/串口/SSH
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — 排障
 
 ### License
@@ -556,7 +556,7 @@ docs/               design, verification, troubleshooting
 
 - SMS/USSD requires a SIM; the development device had none.
 - Service Worker/PWA is rejected by browsers on self-signed HTTPS. Upload a trusted certificate or use `adb forward` and open `127.0.0.1:8080`.
-- Captive Portal returns 302 correctly, but phone-side AP association was not part of the final test.
+- Captive Portal now returns 302 on the AP address with DHCP option 114; phone association should still be re-tested on site.
 - USB preset switching reboots the device (about 40 s) due to the `ci_hdrc` limitation.
 - Some features need device packages/modules: `tun.ko`, `wireguard.ko`, `wireguard-tools`, `traceroute`, `iproute2`.
 
@@ -568,7 +568,8 @@ See the Chinese docs above; key entry points:
 - [docs/USB-SHARING.md](docs/USB-SHARING.md)
 - [docs/PROXY.md](docs/PROXY.md)
 - [docs/WIRELESS-REMOTE.md](docs/WIRELESS-REMOTE.md)
-- [docs/ADVANCED.md](docs/ADVANCED.md)
+- [docs/DUCKYSCRIPT-3.0.md](docs/DUCKYSCRIPT-3.0.md)
+- [docs/TERMINAL.md](docs/TERMINAL.md)
 - [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)
 
 ### License

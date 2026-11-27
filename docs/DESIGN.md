@@ -407,7 +407,7 @@ DS3.0 官方语言没有鼠标命令；为满足「键鼠模拟」，增加扩�
 要点：
 - `wcn36xx` 的 AP 模式**必须实测**（WCN3620 固件、hostapd 版本、信道 1–13、国家码）。
 - AP 网段默认 `192.168.4.1/24`，与 usb0 的 `192.168.68.0/24` 错开。
-- AP 密码策略见 §6.1.1（默认 `ufiweb1234`，首次登录强制修改）。
+- AP 密码策略见 §6.1.1（首次启动随机生成，可在 Wi-Fi 页查看/扫码）。
 - 关闭 Wi-Fi 省电：`iw dev wlan0 set power_save off`（`iw` 需随包）。
 
 #### 6.1.1 无 Wi-Fi 配置时的 AP 兜底（开机热点）
@@ -439,13 +439,13 @@ STA 掉线 60s 且无 AP → 自动重启 AP（保住管理面）
 
 | 项 | 规则 |
 | --- | --- |
-| SSID | `UFIWeb-<wlan0 MAC 后 4 位>`（如 `UFIWeb-0CB9`），冲突加序号 |
-| 默认密码 | `ufiweb1234`（出厂预置，写在 `/etc/ufiweb/ap.pass`，hostapd 用明文） |
-| 首次登录 | **强制修改** AP 密码与管理密码；UI 出二维码 `WIFI:T:WPA;S:...;P:...;;` |
+| SSID | `UFIWeb-<wlan0 MAC 后 4 位>`（如 `UFIWeb-XXXX`），冲突加序号 |
+| 默认密码 | 首次启动随机生成 12 位，写入 `/etc/ufiweb/ap.pass`；Wi-Fi 页展示二维码 |
+| 首次登录 | 管理密码强制设置；AP 密码首次随机生成，UI 出二维码 `WIFI:T:WPA;S:...;P:...;;` |
 | 查看密码 | USB/adb：`cat /etc/ufiweb/ap.pass`；或 UI 热点页 |
 | 保持热点 | 默认「STA 成功即关」；可开「保持热点」（AP+STA 尽力并发） |
 
-> 安全权衡：固定默认密码是为了「只带充电器也能连」；AP 仅在无 STA 时启动，首次登录强制改密。若要更严，可在 `config.yaml` 预置随机密码并通过 USB 查看。
+> 安全权衡：随机 AP 密码首次生成并写入 `/etc/ufiweb/ap.pass`，可在 Wi-Fi 页查看/扫码；AP 仅在无 STA 时启动。管理密码首次访问强制设置。
 
 **门户引导（可选，M3）**：
 - dnsmasq 把 `connectivitycheck.gstatic.com`、`captive.apple.com`、`www.msftconnecttest.com`、`detectportal.firefox.com` 解析到 `192.168.4.1`。
@@ -875,12 +875,28 @@ Start-Process "http://127.0.0.1:8080"
 | M8936 频段不全（缺 B39/40/41） | 高 | 中 | UI 明示；建议联通/电信 |
 | HID 在 BIOS/老系统不识别 | 中 | 低 | 纯键盘 boot 协议预设 |
 | `mkfs.vfat`/hostapd 缺失 | 高 | 中 | 离线 vendor 包 |
-| AP 默认密码固定（`ufiweb1234`） | 中 | 中 | 仅无 STA 时开 AP；首次登录强制改密；可在 `config.yaml` 预置随机密码 |
+| AP 密码随机生成 | 低 | 低 | 无 STA 时开 AP；密码在 `/etc/ufiweb/ap.pass`，管理页可扫码 |
 | 4G + AP 同时工作超出 500mA | 中 | 中 | 限制发射功率/提示用供电 Hub；必要时关闭 AP |
 | USB 切换把 adb 弄丢 | 中 | 高 | pending + timer + 物理键 + UART 四重兜底 |
 | Web Shell 被未授权访问 | 中 | 高 | 一次性 ticket + 二次验证 + 默认密码未改时禁用 + 审计 |
 
 ---
+
+## 16. 0.7.0 增量
+
+| 能力 | 说明 |
+| --- | --- |
+| 重启恢复 | `wg-server.json` / `transparent.json` 在启动 3s 后自动重放 `wg0`、peer、NAT 与 `UFIWEB_REDIR` |
+| Token 权限 | readonly 禁止 backup/diagnostics/totp/wg/proxy config 等敏感 GET；admin 不受影响 |
+| AP 安全 | 首次随机 12 位密码；Wi-Fi 页显示 SSID/密码/WiFi 二维码 |
+| TOTP | 默认隐藏密钥，展开显示 QR；恢复码可下载 TXT；GET 仅 admin |
+| WireGuard | 多 peer；`POST /api/wg-server/peer` 生成客户端 keypair 与 `[Interface]/[Peer]` 配置/二维码 |
+| 全量 i18n | 导航、页面、卡片、按钮、动态状态中英切换；英文模式页面中文字符为 0 |
+| 监控 | `/api/monitor/stream` SSE，前端 EventSource，断线回退轮询 |
+| DNS | dnsmasq log-queries + `/api/dns/log`；DoH UDP/TCP 双栈 |
+| IPv6 | `[::]:8080` / `[::]:8443` 管理监听 |
+| 前端体积 | CodeMirror、xterm 独立 vendor chunk；Ducky 页约 8KB |
+| Captive | 修复 `lo` 管理面放行，AP 地址 `192.168.4.1/generate_204` 实测 302 |
 
 ## 附录 A：configfs 参考（P4 作战组合）
 
